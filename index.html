@@ -6,6 +6,7 @@
 <title>Prevent Well | My health dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="./vaccination-review.js"></script>
 <style>
 :root{--ink:#17334a;--muted:#52697a;--accent:#087f72;--accent-dark:#08695f;--line:#d9e4e9;--surface:#fff;--bg:#f3f7f8;--teal-bg:#e8f5f1;--warn:#88590c;--warn-bg:#fff5df;--shadow:0 4px 20px #17334a09;--radius:16px}
 *{box-sizing:border-box}
@@ -96,17 +97,46 @@ footer{padding:18px 0;color:var(--muted);font-size:.82rem}
 @media(max-width:820px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.record-grid{grid-template-columns:1fr}.columns{grid-template-columns:1fr}}
 @media(max-width:520px){main{padding:18px 14px 32px}.header-inner{padding:14px}.subtitle{display:none}.brand h1{font-size:1.15rem}.mark{width:36px;height:36px}.profile{padding:20px;grid-template-columns:1fr;gap:10px}.avatar{width:48px;height:48px;font-size:1.1rem}.demographics{display:grid;gap:5px}.card{padding:16px}.metric{padding:14px;min-height:130px}.metric-value{font-size:1.4rem}.tabs button{padding:13px 12px}.section-heading h2{font-size:1.25rem}.controls{align-items:stretch}.control{min-width:100%}}
 @media(max-width:340px){.metrics{grid-template-columns:1fr}}
+
+.review-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.review-stat{display:flex;flex-direction:column;gap:6px;min-height:138px;border-top:4px solid var(--line)}
+.review-stat span{font-size:.9rem;font-weight:700;color:var(--muted)}
+.review-stat strong{font-size:2.1rem;line-height:1.1;letter-spacing:-.04em}
+.review-stat small{font-size:.82rem;color:var(--muted)}
+.review-stat.attention{background:#fff8ed;border-top-color:#b9781b}
+.review-stat.soon{background:#f3f7ff;border-top-color:#527dbc}
+.review-stat.documented{background:#eef8f3;border-top-color:#25805f}
+.review-list{display:grid;gap:12px}
+.review-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,auto);gap:12px 18px;align-items:start;padding:19px 22px}
+.review-item h3{font-size:1.12rem;line-height:1.35}
+.review-item .criterion{color:var(--muted);font-size:.88rem;margin-top:4px}
+.review-item .evidence{font-size:.96rem;margin-top:11px}
+.review-item .next{font-size:.9rem;margin-top:6px;font-weight:600}
+.review-item .tag{justify-self:end;text-align:center}
+.review-item .tag.review{color:#88590c;background:#fff1d7}
+.review-item .tag.missing{color:#6f531e;background:#f4ead4}
+.review-item .tag.soon{color:#2c5794;background:#e9f0ff}
+.review-item .tag.documented{color:#216d54;background:#e1f2e9}
+.review-item details{grid-column:1/-1;margin:0;box-shadow:none;border:0;background:#f6f9fa}
+.review-item details summary{font-size:.87rem;padding:10px 12px}
+.review-item details .details-content{padding:0 12px 12px;font-size:.88rem;color:var(--muted)}
+.review-item .source{display:inline-block;margin-top:9px;font-size:.86rem}
+.review-disclaimer{margin-top:18px}
+.review-disclaimer p{margin-top:8px}
+.review-footnote{margin:12px 0}
+@media(max-width:650px){.review-summary{grid-template-columns:1fr}.review-stat{min-height:0;padding:14px}.review-stat strong{font-size:1.7rem}.review-item{grid-template-columns:1fr;gap:8px}.review-item .tag{justify-self:start;grid-row:1}.review-item details{grid-column:1}.review-item .evidence{margin-top:8px}}
+
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
-<header><div class="header-inner"><div class="brand"><div class="mark" aria-hidden="true">✓</div><div><h1>Prevent Well</h1><p class="subtitle">My preventive health dashboard</p></div></div><button id="logout" class="btn secondary" hidden>Sign out</button></div></header>
+<header><div class="header-inner"><div class="brand"><div class="mark" aria-hidden="true">✓</div><div><h1>Prevent Well</h1><p class="subtitle">My immunization dashboard</p></div></div><button id="logout" class="btn secondary" hidden>Sign out</button></div></header>
 <main id="main">
 <p class="status" role="status" id="startup">Checking sign-in…</p>
 <section class="card welcome" id="signed-out" hidden>
 <span class="tag">Synthetic sandbox data</span>
 <h2>Understand your health. Stay prepared.</h2>
-<p>View your health measurements, vaccination history and medical records in one place.</p>
+<p>Review your vaccination history, possible outstanding vaccinations and other health records.</p>
 <div class="actions"><a class="btn primary" href="./launch.html">Sign in to view my record</a><a href="./health.html">Health check</a></div>
 </section>
 <section id="dashboard" hidden>
@@ -120,27 +150,36 @@ footer{padding:18px 0;color:var(--muted);font-size:.82rem}
 </dl></div>
 </div>
 <nav class="tabs" role="tablist" aria-label="Health dashboard">
-<button type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Overview</button>
-<button type="button" role="tab" id="tab-vaccines" aria-controls="vaccines" aria-selected="false" tabindex="-1">Immunizations</button>
+<button type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Immunization review</button>
+<button type="button" role="tab" id="tab-vaccines" aria-controls="vaccines" aria-selected="false" tabindex="-1">Vaccine history</button>
 <button type="button" role="tab" id="tab-records" aria-controls="records" aria-selected="false" tabindex="-1">Health records</button>
 <button type="button" role="tab" id="tab-travel" aria-controls="travel" aria-selected="false" tabindex="-1">Travel planner</button>
 </nav>
 <p id="partial" class="notice" role="status" hidden></p>
 <section role="tabpanel" aria-labelledby="tab-overview" id="overview" class="panel">
-<div class="section-heading"><div><h2>Latest health measurements</h2><p>Most recent available recorded result for each measurement.</p></div><button type="button" class="btn secondary" data-go="records">All results</button></div>
-<div id="metrics" class="metrics"></div>
-<div class="columns">
-<div class="card summary-card"><h3>Immunization history</h3><p class="summary-number" id="im-count">—</p><p class="help" id="im-note"></p><button class="btn secondary" type="button" data-go="vaccines">View vaccinations</button></div>
-<div class="card summary-card"><h3>Health records</h3><p class="summary-number" id="record-count">—</p><p class="help" id="record-note">Review documented conditions, allergies, medications and results.</p><button class="btn secondary" data-go="records" type="button">View records</button></div>
+<div class="section-heading"><div><h2>My vaccination review</h2><p>Age-based review of documented immunizations · Ontario / Canada</p></div><button type="button" class="btn secondary" data-go="vaccines">Vaccination history</button></div>
+<div class="review-summary" id="review-summary" hidden>
+<div class="card review-stat attention"><span>Potential gaps to review</span><strong id="gap-count">—</strong><small>Missing or possibly outstanding records</small></div>
+<div class="card review-stat soon"><span>Upcoming review</span><strong id="soon-count">—</strong><small>Based on documented dates</small></div>
+<div class="card review-stat documented"><span>Documented criteria</span><strong id="documented-count">—</strong><small>Recorded evidence, not verified immunity</small></div>
 </div>
+<p id="review-unavailable" class="notice" role="status" hidden></p>
+<div id="review-list" class="review-list"></div>
+<p class="help review-footnote" id="review-note"></p>
+<div class="card review-disclaimer"><strong>About this review</strong><p class="help">This educational prototype checks selected adult routine recommendations against completed, coded FHIR immunization records. No record found does not mean you are unvaccinated. Primary series completion, pregnancy, chronic conditions, contraindications, travel requirements and funding eligibility are not assessed. Ask a health-care provider to confirm any potential gap.</p><div class="actions"><a href="https://www.ontario.ca/page/ontarios-routine-immunization-schedule" target="_blank" rel="noopener noreferrer">Ontario schedule</a><a href="https://www.canada.ca/en/public-health/services/publications/healthy-living/canadian-immunization-guide-part-1-key-immunization-information/page-13-recommended-immunization-schedules.html" target="_blank" rel="noopener noreferrer">Canadian Immunization Guide</a></div><p class="help">Rules reviewed December 23, 2026. Adult scope: 18 years and older; not a complete vaccination forecast.</p></div>
+<div class="columns">
+<div class="card summary-card"><h3>Vaccination events</h3><p class="summary-number" id="im-count">—</p><p class="help" id="im-note"></p><button class="btn secondary" type="button" data-go="vaccines">View full history</button></div>
+<div class="card summary-card"><h3>Other health records</h3><p class="summary-number" id="record-count">—</p><p class="help" id="record-note">Review documented conditions, allergies, medications and results.</p><button class="btn secondary" data-go="records" type="button">View records</button></div>
+</div>
+<details class="section-space"><summary><span>Latest health measurements</span></summary><div class="details-content"><p class="help">Most recent available recorded result for each measurement.</p><div id="metrics" class="metrics section-space"></div><div class="actions"><button type="button" class="btn secondary" data-go="records">All results</button></div></div></details>
 </section>
 <section role="tabpanel" aria-labelledby="tab-vaccines" id="vaccines" class="panel" hidden>
-<div class="section-heading"><div><h2>My immunizations</h2><p>Vaccination events recorded in your available health record.</p></div></div>
+<div class="section-heading"><div><h2>My vaccination history</h2><p>Vaccination events recorded in your available health record.</p></div></div>
 <div class="card">
 <div class="controls"><div class="control"><label for="vaccine-filter">Search vaccine history</label><input id="vaccine-filter" type="search" placeholder="e.g. influenza"></div></div>
 <div id="vaccine-list"></div>
 </div>
-<div class="notice"><strong>About vaccination status</strong><p>Missing records do not establish that a vaccine was never received. This app does not yet calculate routine vaccine schedules or determine clinical eligibility. Review any gaps with your healthcare provider.</p></div>
+<div class="notice"><strong>About vaccination status</strong><p>Missing records do not establish that a vaccine was never received. The immunization review compares selected adult rules and recorded doses, without determining clinical eligibility. Review any gaps with your healthcare provider.</p></div>
 </section>
 <section role="tabpanel" aria-labelledby="tab-records" id="records" class="panel" hidden>
 <div class="section-heading"><div><h2>My health records</h2><p>Expand a section to explore your available records.</p></div></div>
@@ -307,8 +346,42 @@ function displayRecords(key, countId, containerId, headers, map, dateFn) {
   if(failed[key]){field(containerId).replaceChildren(element("p","These records could not be retrieved.","notice"));return;}
   makeTable(field(containerId),headers,rows.map(map));
 }
+
+function renderVaccinationReview(data) {
+  const list=field("review-list");list.replaceChildren();
+  field("review-summary").hidden=true;field("review-unavailable").hidden=true;
+  if(typeof PreventWellVaccines==="undefined"){
+    field("review-unavailable").textContent="Vaccination review rules could not be loaded.";
+    field("review-unavailable").hidden=false;return;
+  }
+  const result=PreventWellVaccines.review(data.patient,data.immunizations,{failed:failed.immunizations});
+  if(result.blocked){field("review-unavailable").textContent=result.blocked;field("review-unavailable").hidden=false;return;}
+  field("review-summary").hidden=false;
+  field("gap-count").textContent=result.rows.filter(r=>r.kind==="review"||r.kind==="missing").length;
+  field("soon-count").textContent=result.rows.filter(r=>r.kind==="soon").length;
+  field("documented-count").textContent=result.rows.filter(r=>r.kind==="documented").length;
+  result.rows.forEach(r=>{
+    const card=element("article",null,"card review-item");
+    const info=element("div");
+    info.append(element("h3",r.label),element("p",r.criterion,"criterion"));
+    // Replace only ISO dates to keep explanatory messages patient-readable.
+    const friendly=r.evidence.replace(/\b\d{4}-\d{2}-\d{2}\b/g,d=>formatDate(d,true));
+    info.append(element("p",friendly,"evidence"));
+    if(r.next)info.append(element("p","Estimated review date: "+formatDate(r.next,true),"next"));
+    const tag=element("span",r.status,"tag "+r.kind);
+    const details=element("details"),inside=element("div",null,"details-content");
+    details.append(element("summary","How this was assessed"));
+    inside.append(element("p",r.note));
+    const link=element("a","View published guidance","source");link.href=r.source;link.target="_blank";link.rel="noopener noreferrer";inside.append(link);
+    details.append(inside);card.append(info,tag,details);list.append(card);
+  });
+  field("review-note").textContent=result.unmapped?
+    result.unmapped+" completed vaccination event(s) are outside this prototype's selected CVX code groups. They remain visible in the vaccination history. Unmapped and missing records require review.":
+    "Review covers only the selected routine adult rules; other recommended and risk-based vaccinations may apply.";
+}
+
 function render(data) {
-  showPatient(data.patient);measurementCards(data);showVaccines();showObservations(data);
+  showPatient(data.patient);renderVaccinationReview(data);measurementCards(data);showVaccines();showObservations(data);
   const completions=data.immunizations.filter(x=>x.status==="completed");
   field("im-count").textContent=failed.immunizations?"Unavailable":String(completions.length);
   field("im-note").textContent=failed.immunizations?"Vaccination history could not be retrieved.":"Completed vaccination events on record (not unique vaccines or verified immunity).";
