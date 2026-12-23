@@ -83,7 +83,7 @@ details{border:1px solid var(--line);border-radius:12px;background:white;margin:
 summary{cursor:pointer;padding:17px 19px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+";font-size:1.4rem;color:var(--accent-dark)}
-details[open] summary:after{content:"−"}
+details[open] > summary:after{content:"−"}
 .details-content{padding:0 18px 18px}
 .record-count{font-size:.83rem;color:var(--muted);font-weight:500}
 .details-content .table-wrap{margin-top:4px}
@@ -217,7 +217,8 @@ function conceptKey(c) {
   return chosen?.code?String(chosen.system||"")+"|"+chosen.code:(codeText(c)||"Unlabelled").toLowerCase();
 }
 function numberText(value) {return typeof value==="number"&&Number.isFinite(value)?String(Math.round(value*100)/100):missing;}
-function quantity(q) {return q?.value==null?missing:[numberText(q.value),q.unit||q.code||""].filter(Boolean).join(" ");}
+function displayUnit(unit) {return ({"mm[Hg]":"mmHg","kg/m2":"kg/m²"})[unit] || unit || "";}
+function quantity(q) {return q?.value==null?missing:[numberText(q.value),displayUnit(q.unit||q.code)].filter(Boolean).join(" ");}
 function obsValue(o) {
   if (o.valueQuantity?.value!=null) return quantity(o.valueQuantity);
   if (o.valueCodeableConcept) return codeText(o.valueCodeableConcept)||missing;
@@ -231,7 +232,11 @@ function obsValue(o) {
   return codeText(o.dataAbsentReason)||missing;
 }
 function validObservations(rows) {return rows.filter(o=>!["entered-in-error","cancelled"].includes(o.status));}
-function latest(rows, code) {return newest(rows.filter(x=>hasCode(x,code)),obsDate)[0];}
+function latest(rows, codes) {
+  // Multiple LOINC terms can represent the same displayed analyte (e.g. direct/calculated LDL).
+  const wanted=Array.isArray(codes)?codes:[codes];
+  return newest(rows.filter(x=>wanted.some(code=>hasCode(x,code))),obsDate)[0];
+}
 // Blood pressure must come from the same recorded panel; do not combine dates.
 function pressure(rows) {
   const panels=newest(rows.filter(o=>hasCode(o,"85354-9")||hasCode(o,"55284-4")||o.component?.some(c=>hasCode(c,"8480-6"))),obsDate);
@@ -240,13 +245,13 @@ function pressure(rows) {
   const s=panel.component?.find(c=>hasCode(c,"8480-6"));
   const d=panel.component?.find(c=>hasCode(c,"8462-4"));
   if(s?.valueQuantity?.value==null||d?.valueQuantity?.value==null) return {value:obsValue(panel),date:obsDate(panel),status:panel.status};
-  const su=s.valueQuantity.unit||s.valueQuantity.code||"",du=d.valueQuantity.unit||d.valueQuantity.code||"";
-  return {value:su===du?numberText(s.valueQuantity.value)+"/"+numberText(d.valueQuantity.value)+(su?" "+su:""):obsValue(panel),date:obsDate(panel),status:panel.status};
+  const su=displayUnit(s.valueQuantity.unit||s.valueQuantity.code),du=displayUnit(d.valueQuantity.unit||d.valueQuantity.code);
+  return {value:su===du?Math.round(s.valueQuantity.value)+"/"+Math.round(d.valueQuantity.value)+(su?" "+su:""):obsValue(panel),date:obsDate(panel),status:panel.status};
 }
 function measurementCards(data) {
   const holder=field("metrics"); holder.replaceChildren();
   const rows=validObservations(data.results);
-  const specs=[["Blood pressure",null],["Height","8302-2"],["Weight","29463-7"],["Body mass index","39156-5"],["HDL cholesterol","2085-9"],["LDL cholesterol","13457-7"],["Heart rate","8867-4"],["Hemoglobin A1c","4548-4"],["Total cholesterol","2093-3"]];
+  const specs=[["Blood pressure",null],["Height","8302-2"],["Weight","29463-7"],["Body mass index","39156-5"],["HDL cholesterol","2085-9"],["LDL cholesterol",["13457-7","2089-1","18262-6","22748-8","39469-2"]],["Heart rate","8867-4"],["Hemoglobin A1c","4548-4"],["Total cholesterol","2093-3"]];
   specs.forEach(([label,code])=>{
     const item=code?latest(rows,code):null;
     const reading=code?(item?{value:obsValue(item),date:obsDate(item),status:item.status}:null):pressure(rows);
