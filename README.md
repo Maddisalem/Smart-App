@@ -39,7 +39,7 @@ Dates and numeric measurements have readable formatting; the patient profile sho
 
 ## Requirement 5: Responsible development
 
-Use synthetic sandbox patient data only. Do not commit access tokens, passwords, authorization codes or secrets. Do not use this prototype for real clinical decisions. The app is limited to resources retrieved from the sandbox and may not reflect a complete medical history. A limited adult dose/interval review is implemented; comprehensive clinical forecasting, pediatric and catch-up schedules, validated country-specific vaccination comparisons, contraindication screening, funding eligibility and travel-entry verification are not implemented. The Travel planner links to official travel advisories and the patient vaccination record, not personalized vaccine recommendations.
+Use synthetic sandbox patient data only. Do not commit access tokens, passwords, authorization codes or secrets. Do not use this prototype for real clinical decisions. The app is limited to resources retrieved from the sandbox and may not reflect a complete medical history. A limited adult dose/interval review is implemented; comprehensive clinical forecasting, pediatric and catch-up schedules, validated country-specific vaccination comparisons, contraindication screening, funding eligibility and travel-entry verification are not implemented. The Travel planner links to the CDC destination-specific vaccine tables (U.S.-oriented guidance), the Government of Canada's pre-travel vaccines and medications page, and the patient vaccination record. It explains the difference between clinical recommendations and entry requirements, but does not provide personalized vaccine recommendations.
 
 ## Requirement 6: Optional Kill the Clipboard feature
 
@@ -57,7 +57,7 @@ The inherited **Create health link** button in Health records can encrypt the re
 
 The mock tests cover labelled patient output, age/date formatting, newest measurements, same-panel blood pressure, full-page request configuration, history, search, missing and failed retrieval outcomes, sharing guard, and navigation. They do not replace a live sandbox sign-in, browser-layout review, or SMART Health Link recipient test.
 
-References: [SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html), [FHIR JS client](https://docs.smarthealthit.org/client-js/client), [FHIR R4 Immunization](https://hl7.org/fhir/R4/immunization.html), [Government of Canada travel advisories](https://travel.gc.ca/travelling/advisories).
+References: [SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html), [FHIR JS client](https://docs.smarthealthit.org/client-js/client), [FHIR R4 Immunization](https://hl7.org/fhir/R4/immunization.html), [Government of Canada travel vaccinations](https://travel.gc.ca/travelling/health-safety/vaccines), [CDC destination vaccine tables](https://wwwnc.cdc.gov/travel/destinations/list/).
 
 ## Adult immunization record review — rule set reviewed December 23, 2026
 
