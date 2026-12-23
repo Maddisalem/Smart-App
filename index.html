@@ -1,153 +1,358 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prevent Well | My health dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+:root{--ink:#17334a;--muted:#52697a;--accent:#087f72;--accent-dark:#08695f;--line:#d9e4e9;--surface:#fff;--bg:#f3f7f8;--teal-bg:#e8f5f1;--warn:#88590c;--warn-bg:#fff5df;--shadow:0 4px 20px #17334a09;--radius:16px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+h1,h2,h3,p,dl,dd{margin:0}
+a{color:var(--accent-dark);font-weight:650}
+button,input,select{font:inherit}
+button,a{touch-action:manipulation}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid #2163b5;outline-offset:3px}
+.skip{position:absolute;top:-100px;left:12px;background:white;padding:12px;z-index:10}
+.skip:focus{top:10px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.header-inner{max-width:1180px;margin:auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:42px;height:42px;border-radius:13px;background:var(--accent);color:white;display:grid;place-items:center;font-size:24px;font-weight:700}
+.brand h1{font-size:1.36rem;line-height:1.15;letter-spacing:-.04em}
+.subtitle{font-size:.86rem;color:var(--muted)}
+main{max-width:1180px;margin:auto;padding:28px 24px 48px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.welcome{max-width:660px;margin:50px auto;padding:clamp(24px,6vw,44px)}
+.welcome h2{font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.15;letter-spacing:-.05em;margin:12px 0}
+.welcome p{margin:14px 0;color:var(--muted)}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:11px 17px;font-weight:650;text-decoration:none;min-height:44px}
+.primary{background:var(--accent-dark);color:white}
+.primary:hover{background:#064f48}
+.secondary{background:white;border-color:var(--line);color:var(--ink)}
+.secondary:hover{background:var(--bg)}
+.profile{background:#123e4b;color:white;padding:26px 28px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;border:0}
+.avatar{background:#d8f2e9;color:#116a60;border-radius:50%;width:64px;height:64px;display:grid;place-items:center;font-size:1.45rem;font-weight:750}
+.profile h2{font-size:clamp(1.4rem,4vw,1.95rem);line-height:1.2;letter-spacing:-.035em}
+.profile .eyebrow{color:#c7e7e2;font-size:.82rem;font-weight:650;margin-bottom:5px}
+.demographics{display:flex;gap:10px 30px;flex-wrap:wrap;margin-top:13px}
+.demographics div{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.demographics dt{color:#c7e7e2;font-weight:650;font-size:.95rem}
+.demographics dd{font-weight:650}
+.tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin:22px 0 26px;overflow:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-weight:650;white-space:nowrap;padding:14px 18px}
+.tabs button[aria-selected="true"]{color:var(--accent-dark);border-color:var(--accent);background:#e7f3f0;border-radius:8px 8px 0 0}
+.section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.section-heading h2{font-size:1.45rem;letter-spacing:-.035em}
+.section-heading p,.help{color:var(--muted);font-size:.94rem}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.metric{min-height:151px;display:flex;flex-direction:column;justify-content:space-between}
+.metric-label{font-weight:650;color:var(--muted);font-size:.96rem}
+.metric-value{font-size:clamp(1.45rem,3vw,1.95rem);font-weight:760;line-height:1.2;letter-spacing:-.035em;overflow-wrap:anywhere;margin:8px 0}
+.metric-value small{font-size:.85rem;color:var(--muted);font-weight:550;letter-spacing:0}
+.metric-date{font-size:.88rem;color:var(--muted)}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+.summary-number{font-size:2rem;font-weight:750;letter-spacing:-.04em;margin:8px 0}
+.summary-card{display:flex;flex-direction:column;gap:12px}
+.summary-card .btn{align-self:flex-start;margin-top:auto}
+.tag{display:inline-flex;align-items:center;gap:7px;font-size:.79rem;font-weight:650;border-radius:8px;padding:5px 9px;background:var(--teal-bg);color:#236c58}
+.tag.neutral{background:#edf2f5;color:#52697a}
+.tag.warning{background:var(--warn-bg);color:var(--warn)}
+.notice{background:#fff7e4;border:1px solid #ecd6a2;color:#634b21;border-radius:12px;padding:15px 17px;margin:16px 0}
+.notice p + p{margin-top:6px}
+.section-space{margin-top:24px}
+.panel{min-width:0}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:500px;background:white;font-size:.94rem;text-align:left}
+th{background:#f0f5f6;color:#415968;text-align:left;font-size:.82rem;letter-spacing:.02em;padding:13px 15px;white-space:nowrap}
+td{padding:13px 15px;border-top:1px solid #e5ecef;vertical-align:top;overflow-wrap:anywhere}
+td:first-child{font-weight:600;min-width:125px}
+tbody tr:hover{background:#f8fbfc}
+.empty{color:var(--muted);padding:18px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.control{flex:1;min-width:190px;display:grid;gap:5px}
+.control label{font-size:.88rem;font-weight:650;color:var(--muted)}
+input,select{width:100%;background:white;color:var(--ink);border:1px solid #b9cbd3;border-radius:9px;padding:11px 12px;min-height:44px}
+details{border:1px solid var(--line);border-radius:12px;background:white;margin:12px 0;overflow:hidden}
+summary{cursor:pointer;padding:17px 19px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:1.4rem;color:var(--accent-dark)}
+details[open] summary:after{content:"−"}
+.details-content{padding:0 18px 18px}
+.record-count{font-size:.83rem;color:var(--muted);font-weight:500}
+.details-content .table-wrap{margin-top:4px}
+.record-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.status{color:var(--muted);padding:16px 0}
+#share-link{width:100%;min-height:92px;font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:10px}
+#qr{display:none;margin-top:12px;overflow:auto}
+#share-status{margin-top:10px}
+footer{padding:18px 0;color:var(--muted);font-size:.82rem}
+@media(max-width:820px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.record-grid{grid-template-columns:1fr}.columns{grid-template-columns:1fr}}
+@media(max-width:520px){main{padding:18px 14px 32px}.header-inner{padding:14px}.subtitle{display:none}.brand h1{font-size:1.15rem}.mark{width:36px;height:36px}.profile{padding:20px;grid-template-columns:1fr;gap:10px}.avatar{width:48px;height:48px;font-size:1.1rem}.demographics{display:grid;gap:5px}.card{padding:16px}.metric{padding:14px;min-height:130px}.metric-value{font-size:1.4rem}.tabs button{padding:13px 12px}.section-heading h2{font-size:1.25rem}.controls{align-items:stretch}.control{min-width:100%}}
+@media(max-width:340px){.metrics{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-  <main>
-    <h1>My summary</h1>
-
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
-
-    <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
-
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
-
-      <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
-
-    <p id="error" class="error" hidden></p>
-  </main>
-  <script>
-    var params = new URLSearchParams(location.search);
-    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
-
-    FHIR.oauth2.ready()
-      .then(loadSummary)
-      .then(showSummary)
-      .catch(function (error) {
-        if (cameBackFromAuth) showError(error);
-      });
-
-    document.getElementById("sign-out").addEventListener("click", function (event) {
-      event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
-    });
-
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
-
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client) {
-      var id = client.patient.id;
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
-      });
-    }
-
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
-    }
-
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
-
+<a class="skip" href="#main">Skip to main content</a>
+<header><div class="header-inner"><div class="brand"><div class="mark" aria-hidden="true">✓</div><div><h1>Prevent Well</h1><p class="subtitle">My preventive health dashboard</p></div></div><button id="logout" class="btn secondary" hidden>Sign out</button></div></header>
+<main id="main">
+<p class="status" role="status" id="startup">Checking sign-in…</p>
+<section class="card welcome" id="signed-out" hidden>
+<span class="tag">Synthetic sandbox data</span>
+<h2>Understand your health. Stay prepared.</h2>
+<p>View your health measurements, vaccination history and medical records in one place.</p>
+<div class="actions"><a class="btn primary" href="./launch.html">Sign in to view my record</a><a href="./health.html">Health check</a></div>
+</section>
+<section id="dashboard" hidden>
+<div class="card profile">
+<div class="avatar" id="initials" aria-hidden="true"></div>
+<div><p class="eyebrow">PATIENT PROFILE · SANDBOX</p><h2 id="name">Patient</h2>
+<dl class="demographics">
+<div><dt>Age:</dt><dd id="age">Not recorded</dd></div>
+<div><dt>Gender:</dt><dd id="gender">Not recorded</dd></div>
+<div><dt>D.O.B.:</dt><dd id="birth">Not recorded</dd></div>
+</dl></div>
+</div>
+<nav class="tabs" role="tablist" aria-label="Health dashboard">
+<button type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Overview</button>
+<button type="button" role="tab" id="tab-vaccines" aria-controls="vaccines" aria-selected="false" tabindex="-1">Immunizations</button>
+<button type="button" role="tab" id="tab-records" aria-controls="records" aria-selected="false" tabindex="-1">Health records</button>
+<button type="button" role="tab" id="tab-travel" aria-controls="travel" aria-selected="false" tabindex="-1">Travel planner</button>
+</nav>
+<p id="partial" class="notice" role="status" hidden></p>
+<section role="tabpanel" aria-labelledby="tab-overview" id="overview" class="panel">
+<div class="section-heading"><div><h2>Latest health measurements</h2><p>Most recent available recorded result for each measurement.</p></div><button type="button" class="btn secondary" data-go="records">All results</button></div>
+<div id="metrics" class="metrics"></div>
+<div class="columns">
+<div class="card summary-card"><h3>Immunization history</h3><p class="summary-number" id="im-count">—</p><p class="help" id="im-note"></p><button class="btn secondary" type="button" data-go="vaccines">View vaccinations</button></div>
+<div class="card summary-card"><h3>Health records</h3><p class="summary-number" id="record-count">—</p><p class="help" id="record-note">Review documented conditions, allergies, medications and results.</p><button class="btn secondary" data-go="records" type="button">View records</button></div>
+</div>
+</section>
+<section role="tabpanel" aria-labelledby="tab-vaccines" id="vaccines" class="panel" hidden>
+<div class="section-heading"><div><h2>My immunizations</h2><p>Vaccination events recorded in your available health record.</p></div></div>
+<div class="card">
+<div class="controls"><div class="control"><label for="vaccine-filter">Search vaccine history</label><input id="vaccine-filter" type="search" placeholder="e.g. influenza"></div></div>
+<div id="vaccine-list"></div>
+</div>
+<div class="notice"><strong>About vaccination status</strong><p>Missing records do not establish that a vaccine was never received. This app does not yet calculate routine vaccine schedules or determine clinical eligibility. Review any gaps with your healthcare provider.</p></div>
+</section>
+<section role="tabpanel" aria-labelledby="tab-records" id="records" class="panel" hidden>
+<div class="section-heading"><div><h2>My health records</h2><p>Expand a section to explore your available records.</p></div></div>
+<details open><summary><span>Measurements and laboratory results <span class="record-count" id="obs-count"></span></span></summary><div class="details-content"><p class="help">Latest results are grouped by observation code. Expand a result type to view its previous recorded measurements.</p><div id="observation-list"></div></div></details>
+<details><summary><span>Health conditions <span class="record-count" id="conditions-count"></span></span></summary><div class="details-content" id="conditions-list"></div></details>
+<details><summary><span>Medications <span id="medications-count" class="record-count"></span></span></summary><div class="details-content" id="medications-list"></div></details>
+<details><summary><span>Allergies <span id="allergies-count" class="record-count"></span></span></summary><div class="details-content" id="allergies-list"></div></details>
+<section class="card section-space"><h3>Share my health summary</h3><p class="help">Create an encrypted SMART Health Link hosted on the public demonstration service. Anyone with the generated link can open its content. Use synthetic data only. This shares the retrieved patient summary, not just vaccinations.</p><div class="actions"><button class="btn primary" id="share" type="button">Create health link</button></div><p id="share-status" class="help" role="status"></p><textarea id="share-link" hidden readonly aria-label="Generated SMART Health Link"></textarea><p id="qr" aria-label="QR code for the SMART Health Link"></p></section>
+</section>
+<section role="tabpanel" aria-labelledby="tab-travel" id="travel" class="panel" hidden>
+<div class="section-heading"><div><h2>Travel health preparation</h2><p>Review your documented vaccinations before your next trip.</p></div></div>
+<div class="card"><h3>Prepare for travel</h3><p class="help">Destination-specific vaccination comparison is a planned improvement. For now, use official travel health guidance and compare it with your record.</p><div class="actions"><a class="btn primary" href="https://travel.gc.ca/travelling/advisories" target="_blank" rel="noopener noreferrer">Find destination travel advice</a><button class="btn secondary" data-go="vaccines">Review my vaccinations</button></div></div>
+</section>
+<footer>Prevent Well is an educational SMART on FHIR prototype using synthetic data. It does not provide diagnoses, vaccination eligibility decisions or treatment recommendations.</footer>
+</section>
+<noscript><p>Enable JavaScript to sign in and view your record.</p></noscript>
+</main>
+<script>
+"use strict";
+const missing = "Not recorded";
+const field = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const returning = params.has("code") || params.has("error") || params.has("state");
+let summary = null;
+const failed = {};
+function element(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (cls) node.className=cls;
+  return node;
+}
+function codeText(codeable) {
+  if (!codeable) return "";
+  const c=(codeable.coding||[])[0];
+  return codeable.text || c?.display || c?.code || "";
+}
+function formatName(patient) {
+  const n=(patient.name||[]).find(x=>x.use==="official")||(patient.name||[])[0]||{};
+  return n.text?.trim() || [...(n.given||[]),n.family].filter(Boolean).join(" ") || missing;
+}
+function formatDate(date, long=false) {
+  if (typeof date !== "string" || !date) return missing;
+  if (!/^\d{4}-\d{2}-\d{2}/.test(date)) return date;
+  const d=new Date(date.slice(0,10)+"T00:00:00");
+  return Number.isNaN(d.getTime())?date:d.toLocaleDateString("en-CA",{month:long?"long":"short",day:"numeric",year:"numeric"});
+}
+function formatAge(date, now=new Date()) {
+  if(typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return missing;
+  const [y,m,d]=date.split("-").map(Number);
+  const parsed=new Date(date+"T00:00:00");
+  if(Number.isNaN(parsed.getTime())||parsed.getFullYear()!==y||parsed.getMonth()+1!==m||parsed.getDate()!==d) return missing;
+  const years=now.getFullYear()-y-Number((now.getMonth()+1)*100+now.getDate()<m*100+d);
+  return years>=0?years+" yrs":missing;
+}
+function genderLabel(gender) {
+  return {male:"M",female:"F",other:"Other",unknown:"Unknown"}[gender] || (gender || missing);
+}
+function showPatient(patient) {
+  const name=formatName(patient);
+  field("name").textContent=name;
+  field("initials").textContent=name===missing?"—":[name.split(/\s+/)[0],name.split(/\s+/).slice(-1)[0]].filter((x,i,a)=>x&&a.indexOf(x)===i).map(x=>x[0]).join("").toUpperCase();
+  field("gender").textContent=genderLabel(patient.gender);
+  field("birth").textContent=formatDate(patient.birthDate,true);
+  field("age").textContent=formatAge(patient.birthDate);
+}
+// Select one meaningful event date; never assume an unknown date is today's date.
+function obsDate(o) {return o?.effectiveDateTime || o?.effectiveInstant || o?.effectivePeriod?.end || o?.effectivePeriod?.start || o?.issued || "";}
+function doseDate(o) {return o?.occurrenceDateTime || o?.occurrenceString || "";}
+function time(value) {const d=Date.parse(value);return Number.isFinite(d)?d:-Infinity;}
+function newest(rows,dateFn) {return [...rows].sort((a,b)=>time(dateFn(b))-time(dateFn(a)));}
+function hasCode(item,code) {return item?.code?.coding?.some(c=>c.code===code && c.system==="http://loinc.org");}
+function conceptKey(c) {
+  const chosen=(c?.coding||[]).find(x=>x.system==="http://loinc.org")||(c?.coding||[]).find(x=>x.code);
+  return chosen?.code?String(chosen.system||"")+"|"+chosen.code:(codeText(c)||"Unlabelled").toLowerCase();
+}
+function numberText(value) {return typeof value==="number"&&Number.isFinite(value)?String(Math.round(value*100)/100):missing;}
+function quantity(q) {return q?.value==null?missing:[numberText(q.value),q.unit||q.code||""].filter(Boolean).join(" ");}
+function obsValue(o) {
+  if (o.valueQuantity?.value!=null) return quantity(o.valueQuantity);
+  if (o.valueCodeableConcept) return codeText(o.valueCodeableConcept)||missing;
+  if (o.valueString!=null) return o.valueString;
+  if (o.valueBoolean!=null) return o.valueBoolean?"Yes":"No";
+  if (o.valueInteger!=null) return String(o.valueInteger);
+  if (o.valueDateTime) return formatDate(o.valueDateTime);
+  if (o.valueRange) return quantity(o.valueRange.low)+" – "+quantity(o.valueRange.high);
+  if (o.valueRatio) return quantity(o.valueRatio.numerator)+" / "+quantity(o.valueRatio.denominator);
+  if (Array.isArray(o.component)&&o.component.length) return o.component.map(c=>(codeText(c.code)||"Component")+": "+obsValue(c)).join("; ");
+  return codeText(o.dataAbsentReason)||missing;
+}
+function validObservations(rows) {return rows.filter(o=>!["entered-in-error","cancelled"].includes(o.status));}
+function latest(rows, code) {return newest(rows.filter(x=>hasCode(x,code)),obsDate)[0];}
+// Blood pressure must come from the same recorded panel; do not combine dates.
+function pressure(rows) {
+  const panels=newest(rows.filter(o=>hasCode(o,"85354-9")||hasCode(o,"55284-4")||o.component?.some(c=>hasCode(c,"8480-6"))),obsDate);
+  const panel=panels[0];
+  if (!panel) return null;
+  const s=panel.component?.find(c=>hasCode(c,"8480-6"));
+  const d=panel.component?.find(c=>hasCode(c,"8462-4"));
+  if(s?.valueQuantity?.value==null||d?.valueQuantity?.value==null) return {value:obsValue(panel),date:obsDate(panel),status:panel.status};
+  const su=s.valueQuantity.unit||s.valueQuantity.code||"",du=d.valueQuantity.unit||d.valueQuantity.code||"";
+  return {value:su===du?numberText(s.valueQuantity.value)+"/"+numberText(d.valueQuantity.value)+(su?" "+su:""):obsValue(panel),date:obsDate(panel),status:panel.status};
+}
+function measurementCards(data) {
+  const holder=field("metrics"); holder.replaceChildren();
+  const rows=validObservations(data.results);
+  const specs=[["Blood pressure",null],["Height","8302-2"],["Weight","29463-7"],["Body mass index","39156-5"],["HDL cholesterol","2085-9"],["LDL cholesterol","13457-7"],["Heart rate","8867-4"],["Hemoglobin A1c","4548-4"],["Total cholesterol","2093-3"]];
+  specs.forEach(([label,code])=>{
+    const item=code?latest(rows,code):null;
+    const reading=code?(item?{value:obsValue(item),date:obsDate(item),status:item.status}:null):pressure(rows);
+    const card=element("div",null,"card metric");
+    card.append(element("div",label,"metric-label"),element("div",failed.results?"Unable to load":reading?.value||missing,"metric-value"),element("div",reading?(reading.date?formatDate(reading.date):"Date not recorded")+(reading.status&&reading.status!=="final"?" · "+reading.status:""):"No available result","metric-date"));
+    holder.append(card);
+  });
+}
+function makeTable(container,headers,rows,emptyMessage="No records found in the available data.") {
+  container.replaceChildren();
+  if(!rows.length){container.append(element("p",emptyMessage,"empty"));return;}
+  const wrapper=element("div",null,"table-wrap"),table=element("table"),thead=element("thead"),tr=element("tr");
+  headers.forEach(h=>{const th=element("th",h);th.scope="col";tr.append(th);});
+  thead.append(tr);table.append(thead);
+  const body=element("tbody");
+  rows.forEach(row=>{const tr=element("tr");row.forEach(v=>tr.append(element("td",v??missing)));body.append(tr);});
+  table.append(body);wrapper.append(table);container.append(wrapper);
+}
+function statusText(raw) {return raw?String(raw).replace(/-/g," ").replace(/^./,c=>c.toUpperCase()):missing;}
+function doseLabel(im) {
+  const p=im.protocolApplied?.[0];
+  return p?.doseNumberPositiveInt ?? p?.doseNumberString ?? missing;
+}
+function showVaccines(filter="") {
+  const container=field("vaccine-list");
+  if(failed.immunizations){container.replaceChildren(element("p","Immunization records could not be retrieved. Sign in again to retry.","notice"));return;}
+  let records=newest(summary.immunizations.filter(x=>x.status!=="entered-in-error"),doseDate);
+  if(filter.trim()) records=records.filter(x=>codeText(x.vaccineCode).toLowerCase().includes(filter.trim().toLowerCase()));
+  makeTable(container,["Vaccine","Date recorded","Dose","Status"],records.map(x=>[codeText(x.vaccineCode)||missing,formatDate(doseDate(x),true),doseLabel(x),statusText(x.status)]),filter?"No matching vaccination records.":"No immunization records found in the available data.");
+}
+function showObservations(data) {
+  const holder=field("observation-list");holder.replaceChildren();
+  const rows=validObservations(data.results);
+  field("obs-count").textContent=failed.results?"(unavailable)":"("+rows.length+")";
+  if(failed.results){holder.append(element("p","Results could not be retrieved.","notice"));return;}
+  if(!rows.length){holder.append(element("p","No observation records found in the available data.","empty"));return;}
+  const groups=new Map();
+  rows.forEach(o=>{const key=conceptKey(o.code);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o);});
+  [...groups.values()].sort((a,b)=>(codeText(a[0].code)||"").localeCompare(codeText(b[0].code)||"")).forEach(group=>{
+    const sorted=newest(group,obsDate), recent=sorted[0], details=element("details"), header=element("summary");
+    header.append(element("span",(codeText(recent.code)||"Result")+" — "+obsValue(recent)),element("span",sorted.length+" record"+(sorted.length===1?"":"s"),"record-count"));
+    details.append(header);
+    const body=element("div",null,"details-content");
+    body.append(element("p","Most recent recorded date: "+formatDate(obsDate(recent)),"help"));
+    const table=element("div");makeTable(table,["Date","Result","Status"],sorted.map(o=>[formatDate(obsDate(o)),obsValue(o),statusText(o.status)]));body.append(table);
+    details.append(body);holder.append(details);
+  });
+}
+function medicationName(r) {return codeText(r.medicationCodeableConcept)||r.medicationReference?.display||"Medication name not recorded";}
+function displayRecords(key, countId, containerId, headers, map, dateFn) {
+  const rows=newest(summary[key],dateFn);
+  field(countId).textContent=failed[key]?"(unavailable)":"("+rows.length+")";
+  if(failed[key]){field(containerId).replaceChildren(element("p","These records could not be retrieved.","notice"));return;}
+  makeTable(field(containerId),headers,rows.map(map));
+}
+function render(data) {
+  showPatient(data.patient);measurementCards(data);showVaccines();showObservations(data);
+  const completions=data.immunizations.filter(x=>x.status==="completed");
+  field("im-count").textContent=failed.immunizations?"Unavailable":String(completions.length);
+  field("im-note").textContent=failed.immunizations?"Vaccination history could not be retrieved.":"Completed vaccination events on record (not unique vaccines or verified immunity).";
+  const recordKeys=["problems","medications","allergies"];
+  field("record-count").textContent=recordKeys.some(k=>failed[k])?"Partial":String(recordKeys.reduce((n,k)=>n+data[k].length,0));
+  displayRecords("problems","conditions-count","conditions-list",["Condition","Recorded date","Clinical status"],r=>[codeText(r.code)||missing,formatDate(r.recordedDate||r.onsetDateTime),codeText(r.clinicalStatus)||missing],r=>r.recordedDate||r.onsetDateTime);
+  displayRecords("medications","medications-count","medications-list",["Medication","Order date","Status"],r=>[medicationName(r),formatDate(r.authoredOn),statusText(r.status)],r=>r.authoredOn);
+  displayRecords("allergies","allergies-count","allergies-list",["Allergy","Recorded date","Clinical status"],r=>[codeText(r.code)||missing,formatDate(r.recordedDate||r.onsetDateTime),codeText(r.clinicalStatus)||missing],r=>r.recordedDate||r.onsetDateTime);
+  if(Object.values(failed).some(Boolean)){field("partial").textContent="Some information could not be retrieved. Available records are shown; incomplete sections are labelled. Sharing is disabled until all sections load.";field("partial").hidden=false;field("share").disabled=true;}
+  field("startup").hidden=true;field("signed-out").hidden=true;field("dashboard").hidden=false;field("logout").hidden=false;
+}
+// SMART patient context and all result pages. The SDK handles the access token.
+async function loadSummary(client) {
+  if(!client.patient.id) throw new Error("No patient selected.");
+  const id=client.patient.id;
+  const resources={problems:"Condition",allergies:"AllergyIntolerance",medications:"MedicationRequest",immunizations:"Immunization",results:"Observation"};
+  const patient=await client.patient.read();
+  const data={patient};
+  await Promise.all(Object.entries(resources).map(async ([key,type])=>{
+    try{
+      const rows=await client.request(type+"?patient="+encodeURIComponent(id)+"&_count=100",{flat:true,pageLimit:0});
+      if(!Array.isArray(rows)) throw new Error("Unexpected FHIR response");
+      data[key]=rows.filter(x=>x.resourceType===type);failed[key]=false;
+    }catch(e){data[key]=[];failed[key]=true;}
+  }));
+  summary=data;return data;
+}
+function selectTab(id,focus=false) {
+  document.querySelectorAll('[role="tab"]').forEach(tab=>{const selected=tab.getAttribute("aria-controls")===id;tab.setAttribute("aria-selected",String(selected));tab.tabIndex=selected?0:-1;field(tab.getAttribute("aria-controls")).hidden=!selected;if(selected&&focus)tab.focus();});
+  if(focus)field(id).scrollIntoView({block:"nearest"});
+}
+const tabs=[...document.querySelectorAll('[role="tab"]')];
+tabs.forEach((tab,i)=>{tab.addEventListener("click",()=>selectTab(tab.getAttribute("aria-controls")));tab.addEventListener("keydown",e=>{let next;if(e.key==="ArrowRight")next=(i+1)%tabs.length;else if(e.key==="ArrowLeft")next=(i+tabs.length-1)%tabs.length;else if(e.key==="Home")next=0;else if(e.key==="End")next=tabs.length-1;else return;e.preventDefault();selectTab(tabs[next].getAttribute("aria-controls"),true);});});
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>selectTab(b.dataset.go,true)));
+field("vaccine-filter").addEventListener("input",e=>{if(summary)showVaccines(e.target.value);});
+field("logout").addEventListener("click",()=>{sessionStorage.clear();location.href="./";});
+field("share").addEventListener("click", async ()=>{
+  field("share").disabled=true;
+  try{await createHealthLink(summary);}catch(e){field("share-status").textContent="Could not create a health link. Please try again.";}
+  finally{field("share").disabled=false;}
+});
+function start() {
+  if(typeof FHIR==="undefined"){field("startup").textContent="Could not load the SMART client. Check your connection and reload.";return;}
+  FHIR.oauth2.ready().then(loadSummary).then(render).catch(()=>{
+    field("startup").textContent=returning?"Could not complete sign-in. Please try again.":"";
+    field("startup").hidden=!returning;field("signed-out").hidden=false;
+  });
+}
+start();
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
     // then put that short manifest URL in the link. Spec:
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
@@ -155,6 +360,7 @@
       var status = document.getElementById("share-status");
       status.textContent = "Encrypting the summary…";
       var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      if (!data || Object.values(failed).some(Boolean)) throw new Error("Some records could not be loaded. Try again before sharing.");
       var bundle = ipsBundle(data);
       var keyBytes = crypto.getRandomValues(new Uint8Array(32));
       var key = base64url(keyBytes);
@@ -224,7 +430,7 @@
         subject: { reference: "urn:uuid:" + patient.id },
         date: new Date().toISOString(),
         title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
+        author: [{ display: "Prevent Well" }],
         section: [
           section("Problems", "11450-4", problems),
           section("Allergies and intolerances", "48765-2", allergies),
@@ -262,50 +468,6 @@
       return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
     }
 
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
-
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
-    }
-
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
-    }
-
     function base64url(value) {
       var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       var binary = "";
@@ -313,11 +475,7 @@
       return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     }
 
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
-    }
-  </script>
+
+</script>
 </body>
 </html>
