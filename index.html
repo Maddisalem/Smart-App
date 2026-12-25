@@ -62,6 +62,14 @@ main{max-width:1180px;margin:auto;padding:28px 24px 48px}
 .summary-number{font-size:2rem;font-weight:750;letter-spacing:-.04em;margin:8px 0}
 .summary-card{display:flex;flex-direction:column;gap:12px}
 .summary-card .btn{align-self:flex-start;margin-top:auto}
+.record-summary{margin:0 0 24px;gap:14px}
+.record-summary .summary-card{padding:16px 20px;gap:8px}
+.summary-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.summary-top h3{font-size:1.02rem}
+.summary-top .summary-number{margin:0;font-size:1.8rem;line-height:1.2}
+.record-summary .btn{padding:7px 12px;min-height:44px}
+#dose-note{margin:4px 0 14px}
+#dose-note:empty{display:none}
 .tag{display:inline-flex;align-items:center;gap:7px;font-size:.79rem;font-weight:650;border-radius:8px;padding:5px 9px;background:var(--teal-bg);color:#236c58}
 .tag.neutral{background:#edf2f5;color:#52697a}
 .tag.warning{background:var(--warn-bg);color:var(--warn)}
@@ -157,6 +165,10 @@ footer{padding:18px 0;color:var(--muted);font-size:.82rem}
 </nav>
 <p id="partial" class="notice" role="status" hidden></p>
 <section role="tabpanel" aria-labelledby="tab-overview" id="overview" class="panel">
+<div class="columns record-summary" aria-label="Health record summary">
+<div class="card summary-card"><div class="summary-top"><h3>Vaccination events</h3><p class="summary-number" id="im-count">—</p></div><p class="help" id="im-note"></p><button class="btn secondary" type="button" data-go="vaccines">View full history</button></div>
+<div class="card summary-card"><div class="summary-top"><h3>Other health records</h3><p class="summary-number" id="record-count">—</p></div><p class="help" id="record-note">Conditions, allergies, medications and results.</p><button class="btn secondary" data-go="records" type="button">View records</button></div>
+</div>
 <div class="section-heading"><div><h2>My vaccination review</h2><p>Age-based review of documented immunizations · Ontario / Canada</p></div><button type="button" class="btn secondary" data-go="vaccines">Vaccination history</button></div>
 <div class="review-summary" id="review-summary" hidden>
 <div class="card review-stat attention"><span>Potential gaps to review</span><strong id="gap-count">—</strong><small>Missing or possibly outstanding records</small></div>
@@ -167,16 +179,13 @@ footer{padding:18px 0;color:var(--muted);font-size:.82rem}
 <div id="review-list" class="review-list"></div>
 <p class="help review-footnote" id="review-note"></p>
 <div class="card review-disclaimer"><strong>About this review</strong><p class="help">This educational prototype checks selected adult routine recommendations against completed, coded FHIR immunization records. No record found does not mean you are unvaccinated. Primary series completion, pregnancy, chronic conditions, contraindications, travel requirements and funding eligibility are not assessed. Ask a health-care provider to confirm any potential gap.</p><div class="actions"><a href="https://www.ontario.ca/page/ontarios-routine-immunization-schedule" target="_blank" rel="noopener noreferrer">Ontario schedule</a><a href="https://www.canada.ca/en/public-health/services/publications/healthy-living/canadian-immunization-guide-part-1-key-immunization-information/page-13-recommended-immunization-schedules.html" target="_blank" rel="noopener noreferrer">Canadian Immunization Guide</a></div><p class="help">Rules reviewed December 23, 2026. Adult scope: 18 years and older; not a complete vaccination forecast.</p></div>
-<div class="columns">
-<div class="card summary-card"><h3>Vaccination events</h3><p class="summary-number" id="im-count">—</p><p class="help" id="im-note"></p><button class="btn secondary" type="button" data-go="vaccines">View full history</button></div>
-<div class="card summary-card"><h3>Other health records</h3><p class="summary-number" id="record-count">—</p><p class="help" id="record-note">Review documented conditions, allergies, medications and results.</p><button class="btn secondary" data-go="records" type="button">View records</button></div>
-</div>
 <details class="section-space"><summary><span>Latest health measurements</span></summary><div class="details-content"><p class="help">Most recent available recorded result for each measurement.</p><div id="metrics" class="metrics section-space"></div><div class="actions"><button type="button" class="btn secondary" data-go="records">All results</button></div></div></details>
 </section>
 <section role="tabpanel" aria-labelledby="tab-vaccines" id="vaccines" class="panel" hidden>
 <div class="section-heading"><div><h2>My vaccination history</h2><p>Vaccination events recorded in your available health record.</p></div></div>
 <div class="card">
 <div class="controls"><div class="control"><label for="vaccine-filter">Search vaccine history</label><input id="vaccine-filter" type="search" placeholder="e.g. influenza"></div></div>
+<p id="dose-note" class="help" role="status"></p>
 <div id="vaccine-list"></div>
 </div>
 <div class="notice"><strong>About vaccination status</strong><p>Missing records do not establish that a vaccine was never received. The immunization review compares selected adult rules and recorded doses, without determining clinical eligibility. Review any gaps with your healthcare provider.</p></div>
@@ -311,16 +320,41 @@ function makeTable(container,headers,rows,emptyMessage="No records found in the 
   table.append(body);wrapper.append(table);container.append(wrapper);
 }
 function statusText(raw) {return raw?String(raw).replace(/-/g," ").replace(/^./,c=>c.toUpperCase()):missing;}
+// An event can document a series dose number, an administered amount, both or neither.
 function doseLabel(im) {
-  const p=im.protocolApplied?.[0];
-  return p?.doseNumberPositiveInt ?? p?.doseNumberString ?? missing;
+  const parts=(im.protocolApplied||[]).flatMap(p=>{
+    const n=Number.isInteger(p?.doseNumberPositiveInt)&&p.doseNumberPositiveInt>0?String(p.doseNumberPositiveInt):
+      typeof p?.doseNumberString==="string"?p.doseNumberString.trim():"";
+    if(!n)return [];
+    const total=Number.isInteger(p.seriesDosesPositiveInt)&&p.seriesDosesPositiveInt>0&&/^\d+$/.test(n)&&Number(n)<=p.seriesDosesPositiveInt?" of "+p.seriesDosesPositiveInt:"";
+    const series=typeof p.series==="string"&&p.series.trim()?p.series.trim():p.targetDisease?.map(codeText).filter(Boolean).join(", ");
+    return [(series?series+": ":"")+n+total];
+  });
+  return [...new Set(parts)].join("; ");
+}
+function doseAmount(im) {
+  const q=im.doseQuantity;
+  if(typeof q?.value!=="number"||!Number.isFinite(q.value)||q.value<=0)return "";
+  const unit=displayUnit(q.unit||q.code);
+  return String(q.value)+(unit?" "+unit:" (unit not documented)");
 }
 function showVaccines(filter="") {
-  const container=field("vaccine-list");
+  const container=field("vaccine-list"),note=field("dose-note");
+  note.textContent="";
   if(failed.immunizations){container.replaceChildren(element("p","Immunization records could not be retrieved. Sign in again to retry.","notice"));return;}
-  let records=newest(summary.immunizations.filter(x=>x.status!=="entered-in-error"),doseDate);
-  if(filter.trim()) records=records.filter(x=>codeText(x.vaccineCode).toLowerCase().includes(filter.trim().toLowerCase()));
-  makeTable(container,["Vaccine","Date recorded","Dose","Status"],records.map(x=>[codeText(x.vaccineCode)||missing,formatDate(doseDate(x),true),doseLabel(x),statusText(x.status)]),filter?"No matching vaccination records.":"No immunization records found in the available data.");
+  const all=newest(summary.immunizations.filter(x=>x.status!=="entered-in-error"),doseDate);
+  // Use all available events, not the search subset, to keep columns stable.
+  const hasSeries=all.some(x=>doseLabel(x)),hasAmount=all.some(x=>doseAmount(x));
+  if(all.length){
+    const missingDetails=[!hasSeries?"series dose numbers":"",!hasAmount?"administered amounts":""].filter(Boolean);
+    note.textContent=missingDetails.length?"The available records do not include "+missingDetails.join(" or ")+". ":"";
+    if(hasSeries||hasAmount)note.textContent+="A dash means that detail was not documented. ";
+    note.textContent+="Each completed row is a recorded vaccination event, not proof of a completed vaccine series.";
+  }
+  const query=filter.trim().toLowerCase();
+  const records=query?all.filter(x=>codeText(x.vaccineCode).toLowerCase().includes(query)):all;
+  const headers=["Vaccine","Date recorded",...(hasSeries?["Series dose"]:[]),...(hasAmount?["Amount given"]:[]),"Status"];
+  makeTable(container,headers,records.map(x=>[codeText(x.vaccineCode)||missing,formatDate(doseDate(x),true),...(hasSeries?[doseLabel(x)||"—"]:[]),...(hasAmount?[doseAmount(x)||"—"]:[]),statusText(x.status)]),query?"No matching vaccination records.":"No immunization records found in the available data.");
 }
 function showObservations(data) {
   const holder=field("observation-list");holder.replaceChildren();
@@ -386,8 +420,11 @@ function render(data) {
   const completions=data.immunizations.filter(x=>x.status==="completed");
   field("im-count").textContent=failed.immunizations?"Unavailable":String(completions.length);
   field("im-note").textContent=failed.immunizations?"Vaccination history could not be retrieved.":"Completed vaccination events on record (not unique vaccines or verified immunity).";
-  const recordKeys=["problems","medications","allergies"];
-  field("record-count").textContent=recordKeys.some(k=>failed[k])?"Partial":String(recordKeys.reduce((n,k)=>n+data[k].length,0));
+  const recordKeys=["problems","medications","allergies","results"];
+  const partialRecords=recordKeys.some(k=>failed[k]);
+  const recordCount=data.problems.length+data.medications.length+data.allergies.length+validObservations(data.results).length;
+  field("record-count").textContent=partialRecords?"Partial":String(recordCount);
+  field("record-note").textContent=partialRecords?"Some health records could not be retrieved.":"Conditions, allergies, medications and results.";
   displayRecords("problems","conditions-count","conditions-list",["Condition","Recorded date","Clinical status"],r=>[codeText(r.code)||missing,formatDate(r.recordedDate||r.onsetDateTime),codeText(r.clinicalStatus)||missing],r=>r.recordedDate||r.onsetDateTime);
   displayRecords("medications","medications-count","medications-list",["Medication","Order date","Status"],r=>[medicationName(r),formatDate(r.authoredOn),statusText(r.status)],r=>r.authoredOn);
   displayRecords("allergies","allergies-count","allergies-list",["Allergy","Recorded date","Clinical status"],r=>[codeText(r.code)||missing,formatDate(r.recordedDate||r.onsetDateTime),codeText(r.clinicalStatus)||missing],r=>r.recordedDate||r.onsetDateTime);
